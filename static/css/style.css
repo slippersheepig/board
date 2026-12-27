@@ -1,10 +1,12 @@
 :root {
-  --bg1: #02050a;
-  --bg2: #060b13;
+  --bg1: #02060d;
+  --bg2: #060d18;
   --accent: #00f0ff;
-  --muted: rgba(225, 240, 255, 0.74);
-  --btn-glow: 0 4px 15px rgba(0, 240, 255, 0.15);
-  --btn-glow-strong: 0 8px 25px rgba(0, 240, 255, 0.35);
+  --accent-2: #9d6bff;
+  --gold: #ffd166;
+  --muted: rgba(220, 240, 255, 0.76);
+  --btn-glow: 0 4px 15px rgba(0, 240, 255, 0.16);
+  --btn-glow-strong: 0 8px 26px rgba(0, 240, 255, 0.38);
 }
 
 * {
@@ -13,7 +15,6 @@
 
 html {
   height: 100%;
-  /* 只在 html 上限制水平溢出；clip 不创建滚动容器，老浏览器回退到 hidden */
   overflow-x: hidden;
   overflow-x: clip;
   background-color: var(--bg1);
@@ -22,21 +23,21 @@ html {
 body {
   min-height: 100vh;
   min-height: -webkit-fill-available;
-  min-height: 100dvh; /* 现代浏览器：动态视口高度，贴合移动端可视区域 */
+  min-height: 100dvh;
   margin: 0;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  /* background-color 与渐变分开写，防止 Safari 橡皮筋回弹露白 */
   background-color: var(--bg1);
-  background-image: radial-gradient(1200px 800px at 10% 10%, rgba(6, 14, 20, 0.8), transparent),
-                    linear-gradient(120deg, var(--bg1), var(--bg2));
+  background-image:
+    radial-gradient(1100px 760px at 12% 8%, rgba(8, 22, 36, 0.75), transparent),
+    linear-gradient(125deg, var(--bg1), var(--bg2));
   background-attachment: fixed;
   color: #e8f6ff;
-  overscroll-behavior-y: contain; /* 防橡皮筋越界露白，保留页面内部滚动 */
+  overscroll-behavior-y: contain;
 }
 
-/* background canvas */
+/* ================= 背景 3D/2D 画布 ================= */
 #bgCanvas {
   position: fixed;
   inset: 0;
@@ -48,173 +49,678 @@ body {
   pointer-events: none;
 }
 
-/* header merged and centered */
+body[data-layout="zen"] #bgCanvas {
+  cursor: grab;
+  touch-action: none;
+}
+body[data-layout="zen"] #bgCanvas:active {
+  cursor: grabbing;
+}
+
+/* ================= 顶部全息控制栏 ================= */
 #topbar {
   position: relative;
-  z-index: 2;
-  padding: 18px 28px;
-  padding-top: max(18px, env(safe-area-inset-top)); /* 避开刘海/灵动岛/状态栏 */
+  z-index: 5;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 14px 20px 8px;
+  padding-top: max(14px, env(safe-area-inset-top));
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  text-align: center;
+  gap: 12px;
 }
 
 #topTitle {
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
+}
+
+.title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .title {
-  font-size: 22px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  background: linear-gradient(90deg, #e8fbff, #7befff, #ffdca7);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 18px rgba(0, 240, 255, 0.25);
+}
+
+.title-badge {
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.6px;
+  letter-spacing: 1.2px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--accent);
+  background: rgba(0, 240, 255, 0.1);
+  border: 1px solid rgba(0, 240, 255, 0.34);
 }
 
 .subtitle {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12.5px;
   margin-top: 4px;
+  letter-spacing: 0.4px;
 }
 
-/* main centered area */
-#container {
+/* 全息场景/空间/GPU 船坞 */
+.holo-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dock-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(4, 12, 22, 0.62);
+  border: 1px solid rgba(0, 240, 255, 0.22);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+}
+
+.dock-btn {
+  appearance: none;
+  background: transparent;
+  color: rgba(226, 246, 255, 0.85);
+  border: 1px solid transparent;
+  padding: 6px 11px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dock-btn:hover {
+  color: #fff;
+  background: rgba(0, 240, 255, 0.14);
+  border-color: rgba(0, 240, 255, 0.32);
+}
+
+.dock-btn.active {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(0, 215, 245, 0.32), rgba(110, 75, 225, 0.3));
+  border-color: var(--accent);
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+}
+
+.dock-pulse-btn {
+  color: var(--gold);
+}
+.dock-pulse-btn:hover {
+  border-color: rgba(255, 209, 102, 0.55);
+  background: rgba(255, 209, 102, 0.14);
+}
+
+/* GPU 实时监控与档位切换胶囊 */
+.gpu-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(4, 14, 26, 0.72);
+  border: 1px solid rgba(0, 240, 255, 0.3);
+  color: #d8f8ff;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.2s ease, transform 0.15s ease;
+}
+
+.gpu-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+
+.gpu-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00ffaa;
+  box-shadow: 0 0 8px #00ffaa;
+}
+.gpu-pill[data-tier="eco"] .gpu-dot {
+  background: #ffd166;
+  box-shadow: 0 0 8px #ffd166;
+}
+.gpu-pill[data-tier="2d"] .gpu-dot {
+  background: #94a3b8;
+  box-shadow: none;
+}
+
+/* ================= 沉浸观测台微控条 ================= */
+.zen-hud {
+  position: fixed;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%) translateY(24px);
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 18px;
+  border-radius: 16px;
+  background: rgba(4, 12, 24, 0.78);
+  border: 1px solid rgba(0, 240, 255, 0.38);
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.65);
+  font-size: 13px;
+  color: #dff7ff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.zen-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+body[data-layout="zen"] .zen-hud {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ================= 3D 空间主舞台与三大布局切换 ================= */
+#container.spatial-stage {
   position: relative;
   z-index: 2;
-  max-width: 1100px;
-  margin: 18px auto;
-  display: flex;
-  gap: 20px;
-  padding: 0 20px calc(20px + env(safe-area-inset-bottom));
-  align-items: flex-start;
-  justify-content: center;
+  max-width: 1260px;
+  margin: 12px auto 0;
+  padding: 0 18px calc(24px + env(safe-area-inset-bottom));
+  perspective: 1350px;
+  transition: opacity 0.42s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-#centerColumn {
+body[data-layout="zen"] #container.spatial-stage {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(36px) scale(0.92);
+}
+
+#centerColumn.spatial-grid {
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: 18px;
   align-items: center;
+  transform-style: preserve-3d;
 }
 
-/* cards */
+/* 桌面端 3D 环形驾驶舱布局：双翼向内环抱倾斜 */
+@media (min-width: 1024px) {
+  body[data-layout="cockpit"] #centerColumn.spatial-grid {
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: center;
+    gap: 24px;
+  }
+
+  body[data-layout="cockpit"] #clockCard {
+    flex: 0 0 450px;
+    max-width: 450px;
+    transform: rotateY(10deg) rotateX(var(--rx, 0deg)) translateZ(8px);
+  }
+
+  body[data-layout="cockpit"] #toolsCard {
+    flex: 1 1 560px;
+    max-width: 740px;
+    transform: rotateY(-8deg) rotateX(var(--rx, 0deg)) translateZ(8px);
+  }
+}
+
+/* ================= 3D 全息卡片与高光折射 ================= */
 .card {
-  background: rgba(4, 10, 18, 0.24);
-  padding: 16px;
-  border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(0, 240, 255, 0.05);
-  border: 1px solid rgba(0, 240, 255, 0.25);
+  position: relative;
+  background: rgba(4, 12, 22, 0.36);
+  padding: 16px 18px;
+  border-radius: 18px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.52), inset 0 0 24px rgba(0, 240, 255, 0.06);
+  border: 1px solid rgba(0, 240, 255, 0.28);
   width: 100%;
-  max-width: 980px;
+  max-width: 960px;
 }
 
-/* clock card */
+.card-3d {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.16s ease-out, border-color 0.25s ease, box-shadow 0.25s ease;
+  will-change: transform;
+}
+
+/* 动态全息镜面折射光斑 */
+.card-3d::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    460px circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(0, 240, 255, 0.11),
+    rgba(157, 107, 255, 0.04) 38%,
+    transparent 70%
+  );
+  z-index: 0;
+}
+
+.card-3d > * {
+  position: relative;
+  z-index: 1;
+}
+
 #clockCard {
-  background: rgba(4, 10, 18, 0.10); /* 高透明，背景天体透过可见 */
-  border-color: rgba(0, 240, 255, 0.35);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3), inset 0 0 35px rgba(0, 240, 255, 0.08);
+  background: rgba(4, 11, 20, 0.18);
+  border-color: rgba(0, 240, 255, 0.36);
 }
 
-/* tools card: 适度暗色磨砂底板，确保太阳/星光经过背后时按钮与文字仍清晰可读 */
 #toolsCard {
-  background: rgba(4, 10, 18, 0.56);
+  background: rgba(4, 11, 20, 0.62);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
 
-.clockSVG {
-  width: min(520px, 92vw);
-  height: min(520px, 92vw);
-  max-width: 100%;
-  display: block;
-  margin: 6px auto;
-  background: transparent;
+/* 省电档位与 2D 档位自动关闭毛玻璃重采样，大幅降低核显合成器负载 */
+html[data-gpu-tier="eco"] #toolsCard,
+html[data-gpu-tier="2d"] #toolsCard {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(5, 13, 24, 0.84);
+}
+
+/* ================= 3D 全息主时钟（三种 3D 形态） ================= */
+.card-3d-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ntp-badge {
+  font-size: 11.5px;
+  font-family: monospace;
+  color: rgba(168, 238, 255, 0.85);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.22);
+}
+
+.clock-mode-bar {
+  display: inline-flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.clock-mode-btn {
+  appearance: none;
+  background: rgba(8, 22, 38, 0.65);
+  color: rgba(220, 242, 255, 0.82);
+  border: 1px solid rgba(0, 240, 255, 0.22);
+  padding: 4px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.clock-mode-btn:hover {
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.clock-mode-btn.active {
+  background: linear-gradient(135deg, rgba(0, 210, 240, 0.34), rgba(110, 80, 220, 0.28));
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.32);
+}
+
+.clock-stage-3d {
+  position: relative;
+  width: min(390px, 86vw);
+  height: min(390px, 86vw);
+  margin: 4px auto;
+  transform-style: preserve-3d;
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+}
+
+.clock-stage-3d.clock-flipping {
+  transform: rotateY(88deg) scale(0.88);
+  opacity: 0.3;
+}
+
+.clock-view {
+  display: none;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.clock-stage-3d[data-mode="astrolabe"] .clock-view-astrolabe,
+.clock-stage-3d[data-mode="holoCube"] .clock-view-holo,
+.clock-stage-3d[data-mode="sundial"] .clock-view-sundial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 形态 1：四层真实 Z 轴立体视差星盘 */
+.clock-view-astrolabe {
+  position: relative;
+}
+
+.astrolabe-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.layer-z-back {
+  transform: translateZ(-22px);
+  opacity: 0.9;
+}
+.layer-z-mid {
+  transform: translateZ(0px);
+}
+.layer-z-numerals {
+  transform: translateZ(18px);
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.65));
+}
+.layer-z-hands {
+  transform: translateZ(34px);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.7));
+}
+
+/* 形态 2：3D 悬浮棱镜数字舱 */
+.clock-view-holo {
+  position: relative;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.holo-orbit-ring {
+  position: absolute;
+  inset: 8%;
+  pointer-events: none;
+  transform: rotateX(56deg) translateZ(-16px);
+}
+
+.holo-arc-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.45));
+}
+
+.holo-prisms-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transform: translateZ(26px);
+  transform-style: preserve-3d;
+}
+
+.holo-prism {
+  width: clamp(38px, 9.5vw, 52px);
+  height: clamp(56px, 13vw, 76px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(12, 36, 62, 0.85), rgba(4, 14, 28, 0.78));
+  border: 1px solid rgba(0, 240, 255, 0.42);
+  box-shadow:
+    0 8px 0 rgba(0, 95, 130, 0.42),
+    0 14px 26px rgba(0, 0, 0, 0.6),
+    inset 0 0 14px rgba(0, 240, 255, 0.16);
+  transition: transform 0.22s ease;
+}
+
+.holo-prism-sec {
+  border-color: rgba(168, 120, 255, 0.55);
+  box-shadow:
+    0 8px 0 rgba(88, 55, 165, 0.45),
+    0 14px 26px rgba(0, 0, 0, 0.6),
+    inset 0 0 14px rgba(168, 120, 255, 0.2);
+}
+
+.holo-prism.prism-tick {
+  animation: prismFlip 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes prismFlip {
+  0% { transform: translateZ(0) rotateX(-38deg) scale(0.94); }
+  60% { transform: translateZ(14px) rotateX(8deg) scale(1.04); }
+  100% { transform: translateZ(0) rotateX(0) scale(1); }
+}
+
+.holo-digit {
+  font-family: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', monospace;
+  font-size: clamp(26px, 6.2vw, 38px);
+  font-weight: 800;
+  color: #e8fcff;
+  text-shadow: 0 0 14px rgba(0, 240, 255, 0.65);
+}
+
+.holo-sep {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--accent);
+  margin: 0 1px;
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+}
+
+.holo-sub-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateZ(18px);
+}
+
+.holo-ms {
+  font-family: monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.holo-tag {
+  font-size: 10.5px;
+  letter-spacing: 1.4px;
+  color: rgba(180, 235, 255, 0.72);
+}
+
+/* 形态 3：3D 远古日晷星坛 */
+.sundial-scene {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 800px;
+}
+
+.sundial-altar {
+  position: relative;
+  width: 92%;
+  height: 92%;
+  transform-style: preserve-3d;
+  transform: rotateX(48deg);
+}
+
+.sundial-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 18px 25px rgba(0, 0, 0, 0.7));
+}
+
+.sundial-laser-spire {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 90px;
+  margin-left: -2px;
+  margin-top: -90px;
+  background: linear-gradient(to top, rgba(255, 94, 126, 0.95), rgba(0, 240, 255, 0));
+  transform-origin: bottom center;
+  transform: rotateX(-90deg);
+  box-shadow: 0 0 14px #ff5e7e;
+  pointer-events: none;
+}
+
+.sundial-floating-time {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotateX(-48deg) translateZ(56px);
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: rgba(3, 14, 26, 0.85);
+  border: 1px solid rgba(0, 240, 255, 0.5);
+  font-family: monospace;
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 1.5px;
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.42);
+  white-space: nowrap;
 }
 
 #dateText {
-  margin-top: 10px;
+  margin-top: 8px;
   text-align: center;
   font-weight: 700;
   letter-spacing: 0.8px;
+  transform: translateZ(14px);
 }
 
 .dateText.neon {
-  font-size: 18px;
-  background: linear-gradient(90deg, #00f0ff, #9d6bff, #00f0ff);
-  background-size: 200% auto;
+  font-size: 16.5px;
+  background: linear-gradient(90deg, #00f0ff, #b388ff, #ffd166, #00f0ff);
+  background-size: 220% auto;
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  text-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
-  animation: shine 4s linear infinite;
+  animation: shine 5s linear infinite;
 }
 
 @keyframes shine {
-  to { background-position: 200% center; }
+  to { background-position: 220% center; }
 }
 
-/* tools title */
+/* ================= 工具舱与 3D 空间翻转切换 ================= */
+.tools-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 10px;
+}
+
 .toolsTitle {
-  text-align: center;
-  margin: 0 0 10px 0;
+  margin: 0;
   color: var(--accent);
   font-size: 18px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
 }
 
-/* tool buttons toolbar */
+.tools-sub {
+  font-size: 11.5px;
+  color: rgba(185, 225, 250, 0.68);
+}
+
 .toolButtons {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 8px;
+  gap: 8px;
   justify-content: center;
 }
 
 .toolButtons button {
-  min-width: 76px;
+  min-width: 78px;
   text-align: center;
-  background: linear-gradient(135deg, rgba(10, 26, 44, 0.76), rgba(5, 15, 28, 0.58));
+  background: linear-gradient(145deg, rgba(10, 26, 44, 0.82), rgba(5, 14, 26, 0.68));
   color: #eaf9ff;
   border: 1px solid rgba(0, 240, 255, 0.24);
-  padding: 9px 15px;
-  border-radius: 12px;
+  padding: 8px 13px;
+  border-radius: 11px;
   cursor: pointer;
   box-shadow: var(--btn-glow);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
   font-weight: 700;
-  font-size: 14px;
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  font-size: 13px;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+/* 3D 交互应用专属霓虹紫青边框标识 */
+.toolButtons button.tool-btn-3dapp {
+  border-color: rgba(157, 107, 255, 0.42);
+  background: linear-gradient(145deg, rgba(24, 18, 52, 0.82), rgba(7, 22, 38, 0.72));
 }
 
 .toolButtons button:hover {
   transform: translateY(-2px);
   box-shadow: var(--btn-glow-strong);
   border-color: var(--accent);
-  background: linear-gradient(135deg, rgba(0, 180, 216, 0.26), rgba(8, 28, 48, 0.72));
 }
 
-/* active tool button state */
 .toolButtons button.active {
-  background: linear-gradient(135deg, rgba(0, 200, 225, 0.36), rgba(0, 105, 145, 0.32));
+  background: linear-gradient(135deg, rgba(0, 205, 235, 0.38), rgba(115, 70, 225, 0.35));
   border-color: var(--accent);
-  box-shadow: 0 0 16px rgba(0, 240, 255, 0.45);
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.46);
   color: #ffffff;
 }
 
 .toolButtons button:focus-visible,
 .toolArea button:focus-visible,
+.dock-btn:focus-visible,
+.clock-mode-btn:focus-visible,
+.gpu-pill:focus-visible,
 .pw-out:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* tool area */
-.toolArea {
+/* 3D 翻转舞台容器 */
+.tool-stage-perspective {
+  perspective: 1100px;
   margin-top: 14px;
-  min-height: 160px;
+  width: 100%;
+}
+
+.toolArea {
+  min-height: 210px;
   color: var(--muted);
   display: flex;
   align-items: center;
@@ -222,6 +728,27 @@ body {
   flex-direction: column;
   gap: 10px;
   width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
+.toolArea.tool-3d-exit-left {
+  opacity: 0;
+  transform: rotateY(-46deg) translateZ(-70px) scale(0.94);
+}
+.toolArea.tool-3d-exit-right {
+  opacity: 0;
+  transform: rotateY(46deg) translateZ(-70px) scale(0.94);
+}
+.toolArea.tool-3d-enter-right {
+  opacity: 0;
+  transform: rotateY(46deg) translateZ(-70px) scale(0.94);
+  transition: none;
+}
+.toolArea.tool-3d-enter-left {
+  opacity: 0;
+  transform: rotateY(-46deg) translateZ(-70px) scale(0.94);
+  transition: none;
 }
 
 .tool-wrapper {
@@ -234,284 +761,476 @@ body {
 
 .toolArea .hint {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13.5px;
+  text-align: center;
+  max-width: 520px;
+  line-height: 1.6;
 }
 
 .toolArea button {
-  background: linear-gradient(135deg, rgba(16, 46, 68, 0.78), rgba(10, 28, 46, 0.68));
+  background: linear-gradient(135deg, rgba(16, 46, 68, 0.82), rgba(10, 28, 46, 0.72));
   border: 1px solid rgba(120, 220, 255, 0.28);
   color: #eaf9ff;
-  padding: 8px 16px;
+  padding: 8px 15px;
   border-radius: 10px;
   box-shadow: 0 4px 15px rgba(10, 40, 60, 0.25);
   cursor: pointer;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13.5px;
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
 .toolArea button:hover:not(:disabled) {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   border-color: var(--accent);
-  background: linear-gradient(135deg, rgba(0, 175, 210, 0.3), rgba(12, 38, 60, 0.78));
-  box-shadow: 0 6px 20px rgba(0, 240, 255, 0.25);
-}
-
-.toolArea button:active:not(:disabled) {
-  transform: translateY(0);
+  background: linear-gradient(135deg, rgba(0, 175, 210, 0.32), rgba(12, 38, 60, 0.82));
+  box-shadow: 0 6px 18px rgba(0, 240, 255, 0.25);
 }
 
 .toolArea button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
   transform: none;
-  box-shadow: none;
 }
 
-.toolArea input,
+.toolArea input:not([type="range"]):not([type="checkbox"]),
 .toolArea select,
 .toolArea textarea {
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(0, 240, 255, 0.24);
-  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(0, 240, 255, 0.26);
+  background: rgba(0, 0, 0, 0.45);
   color: #eef;
   font-size: 14px;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.toolArea input:focus,
-.toolArea select:focus,
-.toolArea textarea:focus {
+/* ================= 共享 3D 应用舞台通用组件 ================= */
+.app3d-widget {
+  width: min(560px, 98%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.app3d-toolbar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app3d-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.toolArea .seg-btn {
+  padding: 6px 11px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+
+.toolArea .seg-btn.active,
+.toolArea .app3d-action-btn.active {
+  background: linear-gradient(135deg, rgba(0, 205, 235, 0.42), rgba(120, 75, 235, 0.38));
   border-color: var(--accent);
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.38);
 }
 
-/* Calculator */
-.calc-widget {
+.app3d-subtitle,
+.app3d-caption {
+  font-size: 12px;
+  color: rgba(195, 232, 255, 0.76);
+  text-align: center;
+}
+
+.widget-3d-stage {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, rgba(12, 34, 58, 0.65), rgba(3, 9, 18, 0.85));
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  box-shadow: inset 0 0 26px rgba(0, 240, 255, 0.08);
+  cursor: grab;
+  touch-action: none;
+}
+
+.widget-3d-stage:active {
+  cursor: grabbing;
+}
+
+.widget-3d-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 1. 3D 神谕骰结果卡 */
+.oracle-result-card {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(4, 14, 26, 0.68);
+  border: 1px solid rgba(0, 240, 255, 0.22);
+  text-align: center;
+}
+
+.oracle-num {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: 1px;
+}
+
+.oracle-num.oracle-crit {
+  color: var(--gold);
+  text-shadow: 0 0 14px rgba(255, 209, 102, 0.7);
+}
+
+.oracle-text {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: #e4f6ff;
+  line-height: 1.5;
+}
+
+/* 2. 3D 奇物沙盒滑块 */
+.art-controls {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: center;
+  padding: 6px 10px;
+}
+
+.art-slider-lbl {
+  flex: 1 1 180px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: #d8f4ff;
+}
+
+.art-slider-lbl input[type="range"] {
+  flex: 1;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* 3. 3D 星空音律琴键 */
+.synth-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  width: 100%;
+}
+
+.toolArea .synth-key-btn {
+  flex: 1 1 52px;
+  min-width: 48px;
+  padding: 7px 6px;
+  font-family: monospace;
+}
+
+.toolArea .synth-key-btn.is-active {
+  transform: translateY(-3px) scale(1.04);
+  border-color: var(--gold);
+  box-shadow: 0 0 15px rgba(255, 209, 102, 0.55);
+}
+
+/* ================= 7 款经典工具 3D 升级样式 ================= */
+
+/* 3D 世界时钟（地球 + 城市双栏） */
+.wc-widget-3d {
+  width: min(620px, 98%);
+}
+
+.wc-3d-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.wc-globe-pane {
+  flex: 1 1 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wc-globe-stage {
+  height: 245px;
+}
+
+.wc-globe-caption {
+  font-size: 11.5px;
+  text-align: center;
+  color: rgba(180, 228, 255, 0.72);
+}
+
+.wc-list {
+  flex: 1 1 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toolArea .wc-row-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: rgba(4, 14, 26, 0.58);
+  border-radius: 9px;
+  border: 1px solid rgba(0, 240, 255, 0.18);
+  box-shadow: none;
+}
+
+.toolArea .wc-row-btn.active {
+  background: linear-gradient(135deg, rgba(0, 205, 235, 0.25), rgba(15, 42, 68, 0.75));
+  border-color: var(--accent);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.28);
+}
+
+.wc-label {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.wc-time {
+  font-family: monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: #eaf9ff;
+}
+
+/* 3D 机械立体计算器 */
+.calc-widget-3d {
   width: min(360px, 96%);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border-radius: 12px;
-  background: rgba(5, 13, 22, 0.65);
-  border: 1px solid rgba(160, 230, 255, 0.18);
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(7, 19, 34, 0.85), rgba(3, 10, 18, 0.9));
+  border: 1px solid rgba(0, 240, 255, 0.26);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
 }
 
-.calc-screen-wrap {
-  width: 100%;
+.calc-screen-3d {
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(1, 8, 15, 0.75);
+  border: 1px solid rgba(0, 240, 255, 0.22);
+  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.7);
+}
+
+.calc-history {
+  font-family: monospace;
+  font-size: 11px;
+  color: rgba(130, 215, 255, 0.6);
+  text-align: right;
+  margin-bottom: 4px;
+  min-height: 15px;
 }
 
 .calc-screen {
   width: 100%;
   font-size: 22px;
   text-align: right;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.44);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 6px 8px !important;
+  border: none !important;
+  background: transparent !important;
   color: #eaf9ff;
   font-family: monospace;
-  font-variant-numeric: tabular-nums;
 }
 
 .calc-out {
-  margin-top: 6px;
+  margin-top: 4px;
   text-align: right;
-  color: var(--muted);
+  color: var(--accent);
   min-height: 20px;
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 700;
+  transition: transform 0.18s ease, color 0.18s ease;
 }
 
-.calc-pad {
+.calc-out.calc-out-highlight {
+  color: var(--gold);
+  transform: scale(1.04);
+}
+
+.calc-pad-3d {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  width: 100%;
+  gap: 9px;
 }
 
-.toolArea .calc-key {
+.toolArea .calc-key-3d {
   width: 100%;
   min-height: 44px;
-  font-size: 18px;
+  font-size: 17px;
   border-radius: 10px;
-  appearance: none;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: var(--btn-glow);
-  padding: 8px 4px;
+  background: linear-gradient(180deg, rgba(24, 52, 78, 0.85), rgba(11, 28, 46, 0.9));
+  border: 1px solid rgba(130, 225, 255, 0.25);
+  box-shadow: 0 5px 0 rgba(4, 15, 28, 0.95), 0 7px 14px rgba(0, 0, 0, 0.45);
+  transform: translateY(0);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.15s ease;
 }
 
-.toolArea .calc-key:hover {
-  transform: none; /* 保持九宫格稳定，不向上跳动 */
-  box-shadow: var(--btn-glow-strong);
-  border-color: rgba(0, 240, 255, 0.45);
-  background: linear-gradient(135deg, rgba(102, 217, 255, 0.16), rgba(255, 255, 255, 0.04));
+.toolArea .calc-key-3d:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  box-shadow: 0 6px 0 rgba(4, 15, 28, 0.95), 0 0 14px rgba(0, 240, 255, 0.3);
 }
 
-.toolArea .calc-key-op {
-  color: #8ee5ff;
+.toolArea .calc-key-3d:active,
+.toolArea .calc-key-3d.is-pressed {
+  transform: translateY(4px) !important;
+  box-shadow: 0 1px 0 rgba(4, 15, 28, 0.95), 0 2px 6px rgba(0, 0, 0, 0.4) !important;
 }
 
-.toolArea .calc-key-fn {
-  color: #ffdca7;
-}
-
+.toolArea .calc-key-op { color: #8ee5ff; }
+.toolArea .calc-key-fn { color: #ffdca7; }
 .toolArea .calc-key-eq {
-  background: linear-gradient(135deg, rgba(0, 200, 230, 0.42), rgba(0, 120, 165, 0.3));
-  border-color: rgba(0, 240, 255, 0.45);
-  color: #ffffff;
+  background: linear-gradient(180deg, rgba(0, 195, 225, 0.6), rgba(0, 115, 160, 0.7));
+  border-color: rgba(0, 240, 255, 0.55);
 }
 
-.toolArea .calc-key-eq:hover {
-  background: linear-gradient(135deg, rgba(0, 220, 255, 0.55), rgba(0, 145, 195, 0.4));
-  border-color: var(--accent);
-}
-
-/* Daily Quote */
-.quote-widget {
-  width: min(520px, 96%);
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: center; /* 居中子元素，防止按钮被强制拉满全宽 */
-}
-
-.quote-title {
-  color: var(--accent);
-  font-weight: 700;
-  font-size: 16px;
-  letter-spacing: 0.5px;
-}
-
-.quote-text {
-  width: 100%;
-  font-size: 18px;
-  line-height: 1.7;
-  padding: 12px 16px;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.38);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  color: #eaf9ff;
-}
-
-.quote-meta {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.quote-debug {
-  width: 100%;
-  text-align: left;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.38);
-  padding: 8px 10px;
-}
-
-.quote-debug summary {
-  cursor: pointer;
-  color: #9ee6ff;
-  font-size: 13px;
-  user-select: none;
-}
-
-.quote-debug pre {
-  margin: 8px 0 0;
-  max-height: 180px;
-  overflow: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-size: 12px;
-  line-height: 1.45;
-  color: #d8f3ff;
-}
-
-/* 按钮尺寸收敛：避免单按钮被拉伸过宽 */
-.quote-widget .quote-refresh {
-  align-self: center;
-  min-width: 120px;
-  padding: 8px 22px;
-}
-
-/* Password Generator Widget */
-.pw-widget {
-  width: min(380px, 96%);
+/* 3D 能量核番茄钟 */
+.pom-widget-3d,
+.sw-widget-3d {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
-.pw-controls {
+.pom-presets {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
+  gap: 7px;
   flex-wrap: wrap;
+  justify-content: center;
 }
 
-.pw-controls label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  color: #eaf9ff;
+.toolArea .pom-preset {
+  padding: 5px 11px;
+  font-size: 12px;
 }
 
-.pw-len-input {
-  width: 64px;
-  text-align: center;
-  font-weight: 700;
+.toolArea .pom-preset.active {
+  border-color: var(--accent);
+  background: rgba(0, 210, 240, 0.28);
 }
 
-.pw-out {
-  width: 100%;
-  min-height: 42px;
+.chrono-core-3d {
+  position: relative;
+  width: 176px;
+  height: 176px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 14px;
-  background: rgba(0, 0, 0, 0.42);
-  border: 1px dashed rgba(0, 240, 255, 0.30);
-  border-radius: 10px;
-  font-family: monospace;
-  font-size: 15px;
-  letter-spacing: 1px;
-  color: #9ee6ff;
-  word-break: break-all;
-  user-select: all;
-  cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  perspective: 700px;
+  transform-style: preserve-3d;
 }
 
-.pw-out:hover {
-  border-color: var(--accent);
-  background: rgba(0, 0, 0, 0.52);
+.core-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 240, 255, 0.42);
+  pointer-events: none;
 }
 
-/* Pomodoro & Stopwatch Widgets */
-.pom-widget,
-.sw-widget {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
+.core-ring-1 {
+  transform: rotateX(62deg) rotateY(15deg);
+  animation: gyroSpin1 7s linear infinite;
+}
+.core-ring-2 {
+  inset: 12px;
+  border-color: rgba(157, 107, 255, 0.48);
+  transform: rotateX(-55deg) rotateY(45deg);
+  animation: gyroSpin2 9s linear infinite;
+}
+.core-ring-3 {
+  inset: 24px;
+  border-color: rgba(255, 209, 102, 0.38);
+  border-style: dashed;
+  animation: gyroSpin3 11s linear infinite;
+}
+
+.chrono-core-3d[data-state="running"] .core-ring-1 { animation-duration: 2.6s; border-color: #00f0ff; box-shadow: 0 0 14px rgba(0, 240, 255, 0.35); }
+.chrono-core-3d[data-state="running"] .core-ring-2 { animation-duration: 3.4s; }
+.chrono-core-3d[data-state="done"] .core-ring { border-color: #00ffaa; box-shadow: 0 0 18px rgba(0, 255, 170, 0.5); }
+
+@keyframes gyroSpin1 {
+  from { transform: rotateX(64deg) rotateZ(0deg); }
+  to   { transform: rotateX(64deg) rotateZ(360deg); }
+}
+@keyframes gyroSpin2 {
+  from { transform: rotateY(60deg) rotateZ(360deg); }
+  to   { transform: rotateY(60deg) rotateZ(0deg); }
+}
+@keyframes gyroSpin3 {
+  from { transform: rotateX(35deg) rotateY(-35deg) rotateZ(0deg); }
+  to   { transform: rotateX(35deg) rotateY(-35deg) rotateZ(360deg); }
 }
 
 .pom-display,
 .sw-display {
-  font-size: 36px;
-  font-weight: 700;
+  font-size: 34px;
+  font-weight: 800;
   font-family: monospace;
   font-variant-numeric: tabular-nums;
   color: var(--accent);
-  letter-spacing: 2px;
-  text-shadow: 0 0 15px rgba(0, 240, 255, 0.35);
-  margin: 4px 0;
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 16px rgba(0, 240, 255, 0.45);
+}
+
+/* 3D 陀螺秒表光环 */
+.sw-stage-3d {
+  position: relative;
+  padding: 26px 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 600px;
+}
+
+.sw-orbit-ring {
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  border: 2px dashed rgba(0, 240, 255, 0.36);
+  transform: rotateX(62deg) rotateZ(var(--sw-deg, 0deg));
+  pointer-events: none;
+}
+
+.sw-orbit-spark {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 12px var(--gold);
 }
 
 .pom-btns,
@@ -522,160 +1241,320 @@ body {
   flex-wrap: wrap;
 }
 
-.pom-btns button,
-.sw-btns button {
-  min-width: 76px;
-}
-
 .sw-laps {
-  width: min(280px, 90vw);
-  margin-top: 6px;
-  max-height: 120px;
+  width: min(300px, 90vw);
+  max-height: 125px;
   overflow-y: auto;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 4px 8px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid rgba(0, 240, 255, 0.16);
+  padding: 5px 8px;
 }
 
 .sw-lap-item {
   display: flex;
   justify-content: space-between;
-  padding: 4px 6px;
+  padding: 5px 8px;
   font-family: monospace;
-  font-variant-numeric: tabular-nums;
   font-size: 13px;
   color: #cfeeff;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
+.sw-lap-item:last-child { border-bottom: none; }
 
-.sw-lap-item:last-child {
-  border-bottom: none;
-}
-
-/* World Clocks Widget */
-.wc-widget {
-  width: min(340px, 96%);
+/* 3D 悬浮矩阵日历 */
+.cal-widget-3d {
+  width: min(360px, 96%);
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.wc-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 9px 14px;
-  background: rgba(0, 0, 0, 0.35);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 240, 255, 0.16);
-  transition: border-color 0.15s ease;
-}
-
-.wc-row:hover {
-  border-color: rgba(0, 240, 255, 0.38);
-}
-
-.wc-label {
-  color: var(--accent);
-  font-weight: 700;
-  font-size: 14px;
-}
-
-.wc-time {
-  font-family: monospace;
-  font-variant-numeric: tabular-nums;
-  font-size: 14px;
-  color: #eaf9ff;
-}
-
-/* Calendar Widget */
-.cal-widget {
-  width: min(340px, 96%);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  perspective: 800px;
 }
 
 .cal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 4px;
-  font-size: 15px;
-  color: #eaf9ff;
 }
 
-.toolArea .cal-btn {
-  padding: 4px 12px;
-  min-width: 36px;
+.cal-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.cal-table {
+.toolArea .cal-today-btn {
+  padding: 2px 8px;
+  font-size: 11.5px;
+  border-radius: 6px;
+}
+
+.cal-board-3d {
+  transform-style: preserve-3d;
+}
+.cal-flip-next { animation: calFlipNext 0.28s ease-out; }
+.cal-flip-prev { animation: calFlipPrev 0.28s ease-out; }
+
+@keyframes calFlipNext {
+  from { transform: rotateY(32deg) scale(0.95); opacity: 0.4; }
+  to   { transform: rotateY(0) scale(1); opacity: 1; }
+}
+@keyframes calFlipPrev {
+  from { transform: rotateY(-32deg) scale(0.95); opacity: 0.4; }
+  to   { transform: rotateY(0) scale(1); opacity: 1; }
+}
+
+.cal-table-3d {
   width: 100%;
   border-collapse: separate;
-  border-spacing: 3px;
+  border-spacing: 4px;
 }
 
-.cal-table th {
+.cal-table-3d th {
   color: var(--accent);
-  padding: 6px 4px;
-  font-size: 13px;
-  font-weight: 700;
+  padding: 5px 4px;
+  font-size: 12.5px;
 }
 
-.cal-table td {
+.cal-table-3d td.cal-tile {
   padding: 7px 4px;
   text-align: center;
   font-size: 13px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 7px;
+  background: rgba(8, 22, 38, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: #d8f3ff;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.cal-table-3d td.cal-tile:hover {
+  transform: translateY(-2px) scale(1.07);
+  border-color: var(--accent);
+  box-shadow: 0 5px 12px rgba(0, 240, 255, 0.25);
+}
+
+.cal-table-3d td.cal-today {
+  background: rgba(0, 240, 255, 0.24);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 800;
+}
+
+.cal-table-3d td.cal-selected {
+  outline: 1.5px solid var(--gold);
+  box-shadow: 0 0 12px rgba(255, 209, 102, 0.35);
+}
+
+.cal-meta {
+  text-align: center;
+  font-size: 12px;
+  color: rgba(190, 235, 255, 0.8);
+  padding-top: 2px;
+}
+
+/* 3D 密码魔方 */
+.pw-widget-3d {
+  width: min(400px, 96%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  perspective: 700px;
+}
+
+.pw-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.pw-len-input {
+  width: 64px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.pw-charsets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.pw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(6, 20, 34, 0.68);
+  border: 1px solid rgba(0, 240, 255, 0.22);
+  font-size: 12.5px;
+  color: #dff6ff;
+  cursor: pointer;
+}
+
+.pw-out-3d {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  background: rgba(2, 10, 20, 0.68);
+  border: 1px dashed rgba(0, 240, 255, 0.42);
+  border-radius: 11px;
+  font-family: monospace;
+  font-size: 15.5px;
+  letter-spacing: 1px;
+  color: #9ef0ff;
+  word-break: break-all;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.pw-out-3d.pw-tumbling {
+  animation: pwTumble 0.24s ease-out;
+}
+
+@keyframes pwTumble {
+  0% { transform: rotateX(-55deg); opacity: 0.4; }
+  100% { transform: rotateX(0); opacity: 1; }
+}
+
+.pw-entropy-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pw-entropy-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.pw-entropy-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff7b9c, #ffd166, #00ffaa, #00f0ff);
+  transition: width 0.25s ease;
+}
+
+.pw-entropy-text {
+  font-size: 11.5px;
+  text-align: right;
+  color: rgba(185, 232, 255, 0.78);
+}
+
+/* 3D 远古全息石碑 · 每日名言 */
+.quote-widget-3d {
+  width: min(520px, 96%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  perspective: 900px;
+}
+
+.quote-monolith-3d {
+  position: relative;
+  width: 100%;
+  padding: 20px 22px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(8, 24, 42, 0.78), rgba(3, 10, 20, 0.88));
+  border: 1px solid rgba(0, 240, 255, 0.36);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(0, 240, 255, 0.08);
+  text-align: center;
+}
+
+.quote-monolith-3d.monolith-pulse {
+  animation: monolithReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes monolithReveal {
+  from { transform: rotateX(22deg) translateZ(-24px); opacity: 0.45; }
+  to   { transform: rotateX(0) translateZ(0); opacity: 1; }
+}
+
+.monolith-rune {
+  position: absolute;
+  font-size: 12px;
+  color: rgba(0, 240, 255, 0.45);
+}
+.monolith-rune-tl { top: 8px; left: 10px; }
+.monolith-rune-tr { top: 8px; right: 10px; }
+.monolith-rune-bl { bottom: 8px; left: 10px; }
+.monolith-rune-br { bottom: 8px; right: 10px; }
+
+.quote-title {
+  color: var(--gold);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 1.2px;
+  margin-bottom: 10px;
+}
+
+.quote-text {
+  font-size: 18px;
+  line-height: 1.7;
+  color: #eefbff;
+  text-shadow: 0 0 12px rgba(0, 240, 255, 0.22);
+}
+
+.quote-meta {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.quote-debug {
+  width: 100%;
+  text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.42);
+  padding: 8px 10px;
+}
+
+.quote-debug summary {
+  cursor: pointer;
+  color: #9ee6ff;
+  font-size: 12.5px;
+}
+
+.quote-debug pre {
+  margin: 8px 0 0;
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
   color: #d8f3ff;
 }
 
-.cal-table td:empty {
-  border-color: transparent;
-}
-
-.cal-table td.cal-today {
-  background: rgba(0, 240, 255, 0.22);
-  border-color: var(--accent);
-  color: #ffffff;
-  font-weight: 700;
-  box-shadow: 0 0 8px rgba(0, 240, 255, 0.35);
-}
-
-/* Responsive adjustments */
-@media (max-width: 1100px) {
-  .clockSVG {
-    width: min(420px, 90vw);
-    height: min(420px, 90vw);
+/* ================= 响应式适配 ================= */
+@media (max-width: 768px) {
+  .hide-mobile {
+    display: none !important;
+  }
+  .clock-stage-3d {
+    width: min(310px, 84vw);
+    height: min(310px, 84vw);
   }
   .card {
-    max-width: 720px;
+    padding: 13px;
   }
-}
-
-@media (max-width: 640px) {
-  .clockSVG {
-    width: min(320px, 88vw);
-    height: min(320px, 88vw);
+  .card-3d-header {
+    justify-content: center;
   }
-  .card {
-    max-width: 100%;
-    padding: 12px;
-  }
-  /* 移动端紧凑自适应排布：避免单个按钮横跨整行或过度撑大 */
-  .toolButtons {
-    gap: 8px;
-  }
-  .toolButtons button {
-    flex: 0 0 auto;
-    min-width: 76px;
-    padding: 8px 13px;
-    font-size: 13px;
-  }
-  .toolArea {
-    min-height: 140px;
+  .widget-3d-stage {
+    height: 205px;
   }
 }

@@ -1,17 +1,26 @@
+// 3D 远古全息石碑 · 每日名言：保留服务端 API 对接、超时保护与调试展开，升级 3D 悬浮铭文碑与翻转显现动效
+
 export async function init() {
   const el = document.createElement('div');
-  el.className = 'quote-widget';
+  el.className = 'quote-widget quote-widget-3d';
   el.innerHTML = `
-    <div class="quote-title">每日名言</div>
-    <div id="quoteText" class="quote-text">加载中…</div>
-    <div id="quoteMeta" class="quote-meta"></div>
+    <div class="quote-monolith-3d" id="quoteMonolith">
+      <div class="monolith-rune monolith-rune-tl" aria-hidden="true">◈</div>
+      <div class="monolith-rune monolith-rune-tr" aria-hidden="true">◈</div>
+      <div class="quote-title">失落文明 · 每日碑文</div>
+      <div id="quoteText" class="quote-text">加载中…</div>
+      <div id="quoteMeta" class="quote-meta"></div>
+      <div class="monolith-rune monolith-rune-bl" aria-hidden="true">◈</div>
+      <div class="monolith-rune monolith-rune-br" aria-hidden="true">◈</div>
+    </div>
     <details id="quoteDebug" class="quote-debug" hidden>
-      <summary>查看异常详情</summary>
+      <summary>查看网关调试详情</summary>
       <pre id="quoteDebugContent"></pre>
     </details>
-    <button type="button" id="quoteRefresh" class="quote-refresh">手动刷新</button>
+    <button type="button" id="quoteRefresh" class="quote-refresh">唤醒碑文</button>
   `;
 
+  const monolithEl = el.querySelector('#quoteMonolith');
   const textEl = el.querySelector('#quoteText');
   const metaEl = el.querySelector('#quoteMeta');
   const debugEl = el.querySelector('#quoteDebug');
@@ -30,18 +39,23 @@ export async function init() {
     debugContentEl.textContent = JSON.stringify(debug, null, 2);
   }
 
+  function animateTabletReveal() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    monolithEl.classList.remove('monolith-pulse');
+    void monolithEl.offsetWidth;
+    monolithEl.classList.add('monolith-pulse');
+  }
+
   async function loadQuote() {
     if (loading) return;
     loading = true;
     if (refreshBtn) refreshBtn.disabled = true;
 
-    textEl.textContent = '加载中…';
+    textEl.textContent = '星际铭文解析中…';
     metaEl.textContent = '';
     renderDebug(null);
 
     const controller = new AbortController();
-    // 后端调用上游 API 的超时为 8s，前端需留足余量，否则上游慢响应时
-    // 服务端已拿到名言并缓存，前端却提前放弃而显示兜底文案
     const timer = setTimeout(() => controller.abort(), 10000);
     try {
       const resp = await fetch('/api/daily-quote', {
@@ -56,17 +70,19 @@ export async function init() {
         throw error;
       }
       textEl.textContent = data.quote || '你瞅啥';
+      animateTabletReveal();
       if (data.isFallback) {
         const reason = data.debug?.error ? `，原因：${data.debug.error}` : '';
-        metaEl.textContent = data.date ? `日期：${data.date}（已启用兜底文案${reason}）` : `已启用兜底文案${reason}`;
+        metaEl.textContent = data.date ? `纪元日期：${data.date}（已启用守护兜底${reason}）` : `已启用守护兜底${reason}`;
         renderDebug(data.debug);
       } else {
-        metaEl.textContent = data.date ? `日期：${data.date}` : '';
+        metaEl.textContent = data.date ? `纪元日期：${data.date}` : '';
         renderDebug(null);
       }
     } catch (err) {
       textEl.textContent = '你瞅啥';
-      metaEl.textContent = '请求失败，已启用兜底文案';
+      animateTabletReveal();
+      metaEl.textContent = '请求失败，已启用守护兜底文案';
       renderDebug({
         error: err?.message || 'request_failed',
         payload: err?.payload || null,
@@ -79,7 +95,6 @@ export async function init() {
   }
 
   refreshBtn.addEventListener('click', loadQuote);
-  // 不阻塞模块返回，让卡片先挂载并展示“加载中…”状态
   loadQuote();
   return el;
 }

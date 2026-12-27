@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh">
+<html lang="zh" data-gpu-tier="high" data-gpu-mode="auto">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-  <title>忙人免进</title>
+  <title>忙人免进 · 失落文明 3D 全息观测站</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,66 +12,148 @@
   <link rel="icon"
         href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><radialGradient id='goldGrad' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff8dc'/><stop offset='50%' stop-color='%23ffd700'/><stop offset='100%' stop-color='%23b8860b'/></radialGradient><filter id='doubleGlow' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur in='SourceGraphic' stdDeviation='6' result='outerBlur'/><feGaussianBlur in='SourceGraphic' stdDeviation='2' result='innerBlur'/><feMerge><feMergeNode in='outerBlur'/><feMergeNode in='innerBlur'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><path d='M50 5 A45 45 0 1 0 50 95 A25 45 0 1 1 50 5' fill='url(%23goldGrad)' filter='url(%23doubleGlow)'/></svg>">
 
-  <link rel="stylesheet" href="/static/css/style.css">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <meta name="theme-color" content="#02050a">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <meta name="theme-color" content="#02060d">
 </head>
-<body>
+<body data-layout="deck">
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
 
+  <!-- 顶部全息控制台：品牌标题 + 5大3D场景切换 + 3D空间布局切换 + GPU智能帧率监控胶囊 -->
   <header id="topbar">
     <div id="topTitle">
-      <div class="title">失落文明</div>
-      <div class="subtitle">🌌🌌🌌🌌🌌🌌</div>
+      <div class="title-row">
+        <span class="title">失落文明</span>
+        <span class="title-badge">3D HOLOGRAPHIC SANCTUM</span>
+      </div>
+      <div class="subtitle">🌌 忙人免进 · 多维时空漫游与低功耗全息实验舱</div>
     </div>
+
+    <nav id="holoDock" class="holo-dock" aria-label="3D 场景与空间控制栏">
+      <div class="dock-group" role="group" aria-label="3D 宇宙场景切换">
+        <button type="button" class="dock-btn active" data-scene-id="sanctum" title="失落遗迹：远古全息星环与悬浮方尖碑">🏛️ 遗迹</button>
+        <button type="button" class="dock-btn" data-scene-id="solar" title="星轨纪元：太阳系、土星光环与小行星带">🪐 星轨</button>
+        <button type="button" class="dock-btn" data-scene-id="galaxy" title="量子星云：三旋臂星系与黑洞吸积盘">🌌 星云</button>
+        <button type="button" class="dock-btn" data-scene-id="cyber" title="赛博矩阵：霓虹波浪网格与全息阵列">⚡ 矩阵</button>
+        <button type="button" class="dock-btn" data-scene-id="abyss" title="深海灵境：生物荧光晶簇与灵光孢子">🔮 灵境</button>
+        <button type="button" id="warpPulseBtn" class="dock-btn dock-pulse-btn" title="向当前 3D 宇宙注入能量脉冲">✨ 脉冲</button>
+      </div>
+
+      <div class="dock-group" role="group" aria-label="3D 空间布局切换">
+        <button type="button" class="dock-btn active" data-layout-mode="deck" aria-pressed="true" title="立体双舱层叠模式">立体双舱</button>
+        <button type="button" class="dock-btn hide-mobile" data-layout-mode="cockpit" aria-pressed="false" title="双翼倾斜 3D 环形驾驶舱">环形座舱</button>
+        <button type="button" class="dock-btn" data-layout-mode="zen" aria-pressed="false" title="隐藏卡片，支持鼠标拖拽 360° 自由旋转与滚轮缩放 3D 宇宙">🔭 沉浸观测</button>
+      </div>
+
+      <button type="button" id="gpuModeBtn" class="gpu-pill" title="点击切换 GPU 画质与省电档位（智能自适应 / 极致酷炫 / 轻盈省电 / 2D 极简）">
+        <span id="gpuDot" class="gpu-dot"></span>
+        <span id="gpuLabel">智能均衡 · 60 FPS</span>
+      </button>
+    </nav>
   </header>
 
-  <main id="container">
-    <div id="centerColumn">
-      <div id="clockCard" class="card">
-        <!-- SVG 时钟 -->
-        <svg id="clockSVG" viewBox="0 0 300 300" class="clockSVG" preserveAspectRatio="xMidYMid meet" aria-label="时钟">
-          <defs>
-            <radialGradient id="clockGrad">
-              <stop offset="0%" stop-color="#0b1220" stop-opacity="0.08"/>
-              <stop offset="68%" stop-color="#071827" stop-opacity="0.03"/>
-              <stop offset="100%" stop-color="#040a12" stop-opacity="0.0"/>
-            </radialGradient>
-          </defs>
+  <!-- 沉浸观测台悬浮微控条（仅在 zen 模式下显现） -->
+  <div id="zenHud" class="zen-hud" aria-live="polite">
+    <span>🔭 自由观测模式：按住空白处拖拽 360° 旋转 · 滚轮缩放视距</span>
+    <div class="zen-actions">
+      <button type="button" id="zenNextSceneBtn" class="dock-btn">🚀 跃迁下一场景</button>
+      <button type="button" id="exitZenBtn" class="dock-btn active">返回座舱 (Esc)</button>
+    </div>
+  </div>
 
-          <g id="clockGroup" transform="translate(150,150)">
-            <circle r="140" fill="url(#clockGrad)" stroke="#66d9ff" stroke-opacity="0.55" stroke-width="3"></circle>
-            <g id="pendulumGroup" transform="translate(0,34)">
-              <line id="pendulumRod" x1="0" y1="0" x2="0" y2="86" stroke="#aab" stroke-width="2" stroke-linecap="round"/>
-              <circle id="pendulumBob" cx="0" cy="86" r="8.5" fill="#ffd166" stroke="#c88" stroke-width="1.5"/>
-            </g>
-            <g id="marks"></g>
-            <g id="hands">
-              <line id="hourHand" x1="0" y1="0" x2="0" y2="-60" stroke-linecap="round" stroke-width="8" stroke="#a3f6ff"/>
-              <line id="minuteHand" x1="0" y1="0" x2="0" y2="-90" stroke-linecap="round" stroke-width="5" stroke="#e6fbff"/>
-              <line id="secondHand" x1="0" y1="0" x2="0" y2="-110" stroke-linecap="round" stroke-width="2" stroke="#ff6b6b"/>
-            </g>
-            <circle r="6" fill="#00121a" stroke="#66d9ff" stroke-width="1.2"></circle>
-          </g>
-        </svg>
+  <main id="container" class="spatial-stage">
+    <div id="centerColumn" class="spatial-grid">
+      <!-- 3D 全息主时钟舱 -->
+      <section id="clockCard" class="card card-3d" aria-label="3D 全息时钟舱">
+        <div class="card-3d-header">
+          <span id="ntpSyncBadge" class="ntp-badge">NTP 校准中…</span>
+          <div class="clock-mode-bar" role="group" aria-label="切换 3D 时钟显示形态">
+            <button type="button" class="clock-mode-btn active" data-clock-mode="astrolabe" aria-pressed="true">🧭 星盘摆钟</button>
+            <button type="button" class="clock-mode-btn" data-clock-mode="holoCube" aria-pressed="false">🧊 棱镜数显</button>
+            <button type="button" class="clock-mode-btn" data-clock-mode="sundial" aria-pressed="false">🏛️ 日晷星坛</button>
+          </div>
+        </div>
+
+        <div id="clockStage3D" class="clock-stage-3d" data-mode="astrolabe">
+          <!-- 形态 1：4 层真实 Z 轴视差立体星盘摆钟 -->
+          <div id="clockViewAstrolabe" class="clock-view clock-view-astrolabe">
+            <!-- Z = -24px 远景符文环与立体钟摆层 -->
+            <svg viewBox="-150 -150 300 300" class="astrolabe-svg layer-z-back" aria-hidden="true">
+              <g id="outerRuneGroup"></g>
+              <g id="pendulumGroup" transform="translate(0,34)">
+                <line id="pendulumRod" x1="0" y1="0" x2="0" y2="86" stroke="#9ec5e6" stroke-width="2" stroke-linecap="round"/>
+                <circle id="pendulumBob" cx="0" cy="86" r="8.5" fill="#ffd166" stroke="#d98a4e" stroke-width="1.6"/>
+              </g>
+            </svg>
+
+            <!-- Z = 0px 主表盘与精密刻度层 -->
+            <svg id="clockSVG" viewBox="-150 -150 300 300" class="astrolabe-svg layer-z-mid" aria-label="3D 星盘时钟">
+              <defs>
+                <radialGradient id="clockGrad">
+                  <stop offset="0%" stop-color="#0b1a2e" stop-opacity="0.22"/>
+                  <stop offset="70%" stop-color="#071827" stop-opacity="0.08"/>
+                  <stop offset="100%" stop-color="#040a12" stop-opacity="0.0"/>
+                </radialGradient>
+              </defs>
+              <circle r="136" fill="url(#clockGrad)" stroke="#00f0ff" stroke-opacity="0.52" stroke-width="2.6"></circle>
+              <circle r="110" fill="none" stroke="rgba(157,107,255,0.22)" stroke-width="1" stroke-dasharray="4 6"></circle>
+              <g id="marks"></g>
+            </svg>
+
+            <!-- Z = +18px 悬浮罗马数字层 -->
+            <svg viewBox="-150 -150 300 300" class="astrolabe-svg layer-z-numerals" aria-hidden="true">
+              <g id="romanNumerals"></g>
+            </svg>
+
+            <!-- Z = +34px 悬浮发光指针与水晶轴心层 -->
+            <svg viewBox="-150 -150 300 300" class="astrolabe-svg layer-z-hands" aria-hidden="true">
+              <g id="hands">
+                <line id="hourHand" x1="0" y1="10" x2="0" y2="-58" stroke-linecap="round" stroke-width="7.5" stroke="#8ff4ff"/>
+                <line id="minuteHand" x1="0" y1="14" x2="0" y2="-88" stroke-linecap="round" stroke-width="4.8" stroke="#e6fbff"/>
+                <line id="secondHand" x1="0" y1="20" x2="0" y2="-108" stroke-linecap="round" stroke-width="2.1" stroke="#ff5e7e"/>
+              </g>
+              <circle r="6.5" fill="#031320" stroke="#00f0ff" stroke-width="1.8"></circle>
+              <circle r="2.4" fill="#ffd166"></circle>
+            </svg>
+          </div>
+
+          <!-- 形态 2：3D 悬浮棱镜数字舱（由 clock.js 动态生成） -->
+          <div id="clockViewHolo" class="clock-view clock-view-holo"></div>
+
+          <!-- 形态 3：3D 远古日晷星坛（由 clock.js 动态生成） -->
+          <div id="clockViewSundial" class="clock-view clock-view-sundial"></div>
+        </div>
+
         <div id="dateText" class="dateText neon">—</div>
-      </div>
+      </section>
 
-      <div id="toolsCard" class="card">
-        <h3 class="toolsTitle">无聊小工具</h3>
-        <div id="toolButtons" class="toolButtons" role="toolbar" aria-label="工具按钮组">
-          <button type="button" data-tool="calculator" aria-pressed="false">计算器</button>
-          <button type="button" data-tool="stopwatch" aria-pressed="false">秒表</button>
-          <button type="button" data-tool="pomodoro" aria-pressed="false">番茄钟</button>
-          <button type="button" data-tool="worldClocks" aria-pressed="false">世界时钟</button>
-          <button type="button" data-tool="calendar" aria-pressed="false">日历</button>
-          <button type="button" data-tool="passwordGen" aria-pressed="false">随机密码</button>
-          <button type="button" data-tool="dailyQuote" aria-pressed="false">每日名言</button>
+      <!-- 3D 全息应用与工具矩阵舱 -->
+      <section id="toolsCard" class="card card-3d" aria-label="3D 全息应用与工具舱">
+        <div class="tools-header">
+          <h3 class="toolsTitle">全息实验室 &amp; 无聊小工具</h3>
+          <span class="tools-sub">共享单 WebGL 舞台 · 隐藏即零 GPU 占用</span>
         </div>
-        <div id="toolArea" class="toolArea">
-          <div class="hint">点击上方按钮加载对应小工具</div>
+
+        <div id="toolButtons" class="toolButtons" role="toolbar" aria-label="3D 应用与工具按钮组">
+          <button type="button" class="tool-btn-3dapp" data-tool="oracle3d" aria-pressed="false">🎲 3D神谕骰</button>
+          <button type="button" class="tool-btn-3dapp" data-tool="artifact3d" aria-pressed="false">🧊 3D奇物舱</button>
+          <button type="button" class="tool-btn-3dapp" data-tool="synth3d" aria-pressed="false">🎵 3D星空琴</button>
+          <button type="button" class="tool-btn-3dapp" data-tool="gravity3d" aria-pressed="false">🌀 3D引力场</button>
+          <button type="button" class="tool-btn-3dapp" data-tool="worldClocks" aria-pressed="false">🌍 3D世界钟</button>
+          <button type="button" data-tool="calculator" aria-pressed="false">🧮 立体计算器</button>
+          <button type="button" data-tool="pomodoro" aria-pressed="false">🍅 能量番茄钟</button>
+          <button type="button" data-tool="stopwatch" aria-pressed="false">⏱️ 陀螺秒表</button>
+          <button type="button" data-tool="calendar" aria-pressed="false">📅 矩阵日历</button>
+          <button type="button" data-tool="passwordGen" aria-pressed="false">🔐 密码魔方</button>
+          <button type="button" data-tool="dailyQuote" aria-pressed="false">📜 文明碑文</button>
         </div>
-      </div>
+
+        <div class="tool-stage-perspective">
+          <div id="toolArea" class="toolArea">
+            <div class="hint">✨ 点击上方任意模块，开启 3D 空间翻转切换（推荐体验 🎲 3D神谕骰 / 🧊 3D奇物舱 / 🌍 3D世界钟）</div>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 
