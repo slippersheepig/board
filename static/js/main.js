@@ -3,9 +3,9 @@
 // 2. 联动顶部全息控制台（5 大 3D 场景星际跃迁、3 大空间布局模式、GPU 自适应档位与实时 FPS 胶囊）
 // 3. 管理 11 款 3D 应用/小工具的按需懒加载、方向感知的 3D 空间翻转过渡及生命周期挂起
 
-import { gpuGovernor } from './gpuGovernor.js';
-import { canUseWebGL, loadThree } from './threeLoader.js';
-import { initSpatialCards, initSpatialLayoutManager, mountToolWith3DTransition } from './ui3d.js';
+import { gpuGovernor } from './gpuGovernor.js?v=3d3';
+import { canUseWebGL, loadThree } from './threeLoader.js?v=3d3';
+import { initSpatialCards, initSpatialLayoutManager, mountToolWith3DTransition } from './ui3d.js?v=3d3';
 
 const bgCanvas = document.getElementById('bgCanvas');
 const sceneBtns = document.querySelectorAll('[data-scene-id]');
@@ -73,7 +73,7 @@ async function activateBackgroundForCurrentTier() {
     if (epoch !== bgSwitchEpoch) return;
     if (THREE) {
       try {
-        const mod3d = await import('./background3d.js?v=3d2');
+        const mod3d = await import('./background3d.js?v=3d3');
         if (epoch !== bgSwitchEpoch) return;
         const targetCanvas = ensureFreshBgCanvas('3d');
         const ctrl = mod3d.init(THREE, targetCanvas);
@@ -92,7 +92,7 @@ async function activateBackgroundForCurrentTier() {
   }
 
   // 2D 降级或用户主动选择 2D 极简档位
-  const mod2d = await import('./background2d.js?v=3d2');
+  const mod2d = await import('./background2d.js?v=3d3');
   if (epoch !== bgSwitchEpoch) return;
   const targetCanvas2d = ensureFreshBgCanvas('2d');
   activeBgStop = mod2d.init(targetCanvas2d);
@@ -217,7 +217,7 @@ function getOrCreateTool(name) {
   }
 
   const promise = (async () => {
-    const module = await import(`./tools/${name}.js?v=3d2`);
+    const module = await import(`./tools/${name}.js?v=3d3`);
     const el = await module.init();
     // 模块首次创建后默认先挂起后台循环，待正式挂载至舞台时统一由 onShow 唤醒
     if (typeof el.onToolHide === 'function') {

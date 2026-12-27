@@ -1,6 +1,6 @@
 // 多元宇宙 3D 场景引擎（5 大主题场景 + 星际跃迁 FOV/Z 轴切换 + 自由轨道观测 + GPU 自适应帧率调度）
 
-import { gpuGovernor } from './gpuGovernor.js';
+import { gpuGovernor } from './gpuGovernor.js?v=3d3';
 
 export const SCENE_CATALOG = [
   { id: 'sanctum', name: '失落遗迹', icon: '🏛️', desc: '远古全息星环与零重力悬浮方尖碑', clearColor: 0x02060d },

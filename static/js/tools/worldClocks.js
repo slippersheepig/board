@@ -1,7 +1,7 @@
 // 3D 全息地球世界时钟：交互式 3D 经纬大陆球体 + 城市坐标信标 + 点击城市自动球面平滑转向（2D 模式自动优雅降级）
 
-import { getSyncedNow, loadTimeOffset } from '../timeSync.js?v=3d2';
-import { mountWidget3D } from '../widgetRenderer.js';
+import { getSyncedNow, loadTimeOffset } from '../timeSync.js?v=3d3';
+import { mountWidget3D } from '../widgetRenderer.js?v=3d3';
 
 const CITIES = [
   { id: 'UTC',              label: 'UTC 协调时', lat: 0,     lon: 0,      color: 0xaee8ff },

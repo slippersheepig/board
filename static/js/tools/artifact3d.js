@@ -1,6 +1,6 @@
 // 3D 奇物全息沙盒：支持四大失落文明神圣几何（梅尔卡巴、超维环面结、戴森球核、量子晶格）360° 拖拽检视、解构爆炸展开与光谱调色
 
-import { mountWidget3D } from '../widgetRenderer.js';
+import { mountWidget3D } from '../widgetRenderer.js?v=3d3';
 
 const ARTIFACTS = [
   { id: 'merkaba', label: '梅尔卡巴' },

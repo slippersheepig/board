@@ -1,6 +1,6 @@
 // 3D 星空音律琴：3D 射线拾取（Raycasting）悬浮水晶音柱 + 纯原生 Web Audio API 空灵五声音阶合成器（零音频文件体积）
 
-import { mountWidget3D } from '../widgetRenderer.js';
+import { mountWidget3D } from '../widgetRenderer.js?v=3d3';
 
 const NOTES = [
   { name: 'C4', freq: 261.63, color: 0x00f0ff },

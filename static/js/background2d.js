@@ -1,6 +1,6 @@
 // Canvas 2D 星空与日地月轨道背景（WebGL 不可用或低配设备时的降级实现）
 
-import { gpuGovernor } from './gpuGovernor.js';
+import { gpuGovernor } from './gpuGovernor.js?v=3d3';
 
 const TWO_PI = Math.PI * 2;
 

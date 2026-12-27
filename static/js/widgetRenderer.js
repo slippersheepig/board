@@ -1,7 +1,7 @@
 // 单例共享 3D 小工具渲染舞台：所有 3D 交互应用复用同一个 WebGLRenderer，零上下文泄漏，隐藏即 0% GPU
 
-import { gpuGovernor } from './gpuGovernor.js';
-import { canUseWebGL, loadThree } from './threeLoader.js';
+import { gpuGovernor } from './gpuGovernor.js?v=3d3';
+import { canUseWebGL, loadThree } from './threeLoader.js?v=3d3';
 
 let sharedCanvas = null;
 let sharedRenderer = null;

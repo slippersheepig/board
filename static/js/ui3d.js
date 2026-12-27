@@ -1,6 +1,9 @@
-// 3D 空间交互编排层：卡片悬浮视差倾斜与高光折射、三大 3D 空间布局切换（双舱 / 环形驾驶舱 / 沉浸观测台）、工具 3D 空间翻转过渡
+// 3D 空间交互编排层：
+// 1. 采用“按钮零位移平面 + 独立 3D 时钟舞台视差 + 卡片镜面高光追踪”架构，彻底消除 CSS preserve-3d 负 Z 轴穿模屏闪与点击丢帧
+// 2. 三大 3D 空间布局切换（立体双舱 / 环形驾驶舱 / 沉浸观测台）
+// 3. 工具面板 3D 翻转过渡（仅在过渡期启用透视变换，静止态完全回归标准平面命中检测）
 
-import { gpuGovernor } from './gpuGovernor.js';
+import { gpuGovernor } from './gpuGovernor.js?v=3d3';
 
 const LAYOUT_STORAGE_KEY = 'board_layout_3d_v1';
 
@@ -15,52 +18,55 @@ export function initSpatialCards() {
   const isCoarsePointer = matchMedia('(pointer: coarse)').matches;
   if (reducedMotion || isCoarsePointer) return;
 
+  const clockStage = document.getElementById('clockStage3D');
   const cards = document.querySelectorAll('.card-3d');
+
   cards.forEach((card) => {
     let rafPending = false;
-    let targetRx = 0;
-    let targetRy = 0;
     let gx = 50;
     let gy = 50;
+    let clockRx = 0;
+    let clockRy = 0;
+    const isClockCard = card.id === 'clockCard';
 
-    function applyTilt() {
+    function applyVisuals() {
       rafPending = false;
-      card.style.setProperty('--rx', `${targetRx.toFixed(2)}deg`);
-      card.style.setProperty('--ry', `${targetRy.toFixed(2)}deg`);
       card.style.setProperty('--gx', `${gx.toFixed(1)}%`);
       card.style.setProperty('--gy', `${gy.toFixed(1)}%`);
+      if (isClockCard && clockStage) {
+        clockStage.style.setProperty('--clock-rx', `${clockRx.toFixed(2)}deg`);
+        clockStage.style.setProperty('--clock-ry', `${clockRy.toFixed(2)}deg`);
+      }
     }
 
     card.addEventListener('pointermove', (e) => {
       if (gpuGovernor.getEffectiveTier() === '2d') return;
-      // 当鼠标在 3D 交互画布或滑块上拖拽时，自动收敛卡片倾斜角度，保证内部 3D 操控丝滑稳定
-      if (e.target.closest('.widget-3d-stage, input[type="range"]')) {
-        targetRx = 0;
-        targetRy = 0;
-      } else {
-        const rect = card.getBoundingClientRect();
-        const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
-        const ny = (e.clientY - rect.top) / Math.max(1, rect.height);
-        const maxDeg = card.id === 'clockCard' ? 7.5 : 4.5;
-        targetRy = (nx - 0.5) * 2 * maxDeg;
-        targetRx = -(ny - 0.5) * 2 * maxDeg;
-        gx = nx * 100;
-        gy = ny * 100;
+      const rect = card.getBoundingClientRect();
+      const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+      const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+      gx = nx * 100;
+      gy = ny * 100;
+
+      // 仅驱动纯视觉的 3D 时钟全息舞台产生立体景深旋转，卡片外壳与按钮栏保持绝对稳固，杜绝负 Z 轴穿模与点击偏移
+      if (isClockCard && clockStage) {
+        clockRy = (nx - 0.5) * 2 * 10.5;
+        clockRx = -(ny - 0.5) * 2 * 10.5;
       }
+
       if (!rafPending) {
         rafPending = true;
-        requestAnimationFrame(applyTilt);
+        requestAnimationFrame(applyVisuals);
       }
     }, { passive: true });
 
     card.addEventListener('pointerleave', () => {
-      targetRx = 0;
-      targetRy = 0;
       gx = 50;
       gy = 50;
+      clockRx = 0;
+      clockRy = 0;
       if (!rafPending) {
         rafPending = true;
-        requestAnimationFrame(applyTilt);
+        requestAnimationFrame(applyVisuals);
       }
     });
   });
@@ -70,7 +76,6 @@ export function initSpatialLayoutManager(onZenChange) {
   let currentLayout = 'deck';
   try {
     const saved = localStorage.getItem(LAYOUT_STORAGE_KEY);
-    // 刷新页面时不默认进入隐藏 UI 的 zen 模式，防止新用户找不到面板
     if (saved && ['deck', 'cockpit'].includes(saved)) {
       currentLayout = saved;
     }
@@ -120,7 +125,6 @@ export function initSpatialLayoutManager(onZenChange) {
     exitZenBtn.addEventListener('click', () => setLayout('deck'));
   }
 
-  // 支持按 Esc 键随时退出沉浸观测台
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && currentLayout === 'zen') {
       setLayout('deck');
@@ -132,7 +136,7 @@ export function initSpatialLayoutManager(onZenChange) {
 }
 
 /**
- * 执行工具面板的 3D 全息空间翻转切换（按左右方向呈现顺/逆时针 3D 魔方舱门旋转）
+ * 执行工具面板的 3D 全息空间翻转切换（过渡结束后立即清除 3D 变换，确保内部按钮与画布 100% 原生命中精度）
  */
 export function mountToolWith3DTransition(toolArea, nextWrapper, direction = 1, onMounted) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -161,5 +165,5 @@ export function mountToolWith3DTransition(toolArea, nextWrapper, direction = 1, 
         toolArea.classList.remove(dirClassIn);
       });
     });
-  }, 145);
+  }, 135);
 }

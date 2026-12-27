@@ -1,6 +1,6 @@
 // 3D 失落神谕骰：支持 D6 / D8 / D12 / D20 四种立体多面体物理弹跳投掷与神谕签解卦
 
-import { mountWidget3D } from '../widgetRenderer.js';
+import { mountWidget3D } from '../widgetRenderer.js?v=3d3';
 
 const DICE_TYPES = [
   { id: 'd6',  sides: 6,  label: 'D6 立方',   color: 0x00e5ff },

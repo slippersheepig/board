@@ -1,6 +1,6 @@
 // 3D 引力奇点粒子场：单次 Points DrawCall 驱动数百三维星体粒子，支持光标实时牵引、双星涡旋、奇点坍缩与超新星爆发
 
-import { mountWidget3D } from '../widgetRenderer.js';
+import { mountWidget3D } from '../widgetRenderer.js?v=3d3';
 
 const PRESETS = [
   { id: 'vortex',  label: '奇点涡旋' },
