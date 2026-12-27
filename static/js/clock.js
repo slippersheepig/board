@@ -2,7 +2,7 @@
 // 采用 CSS preserve-3d 硬件合成多层 Z 轴景深，兼顾视网膜级矢量清晰度与近乎零额外 GPU 着色开销
 
 import { gpuGovernor } from './gpuGovernor.js';
-import { getSyncedNow, getSyncMeta, loadTimeOffset } from './timeSync.js';
+import { getSyncedNow, getSyncMeta, loadTimeOffset } from './timeSync.js?v=3d2';
 
 const CLOCK_MODE_KEY = 'board_clock_mode_v1';
 const ROMAN = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];

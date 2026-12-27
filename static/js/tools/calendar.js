@@ -1,6 +1,6 @@
 // 3D 悬浮矩阵日历：支持 3D 翻页切换月份、Z 轴悬浮日期方砖与日期差值速览
 
-import { getSyncedNow } from '../timeSync.js';
+import { getSyncedNow } from '../timeSync.js?v=3d2';
 
 export async function init() {
   const el = document.createElement('div');

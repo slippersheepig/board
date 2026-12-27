@@ -1,6 +1,6 @@
 // 3D 全息地球世界时钟：交互式 3D 经纬大陆球体 + 城市坐标信标 + 点击城市自动球面平滑转向（2D 模式自动优雅降级）
 
-import { getSyncedNow, loadTimeOffset } from '../timeSync.js';
+import { getSyncedNow, loadTimeOffset } from '../timeSync.js?v=3d2';
 import { mountWidget3D } from '../widgetRenderer.js';
 
 const CITIES = [

@@ -73,7 +73,7 @@ async function activateBackgroundForCurrentTier() {
     if (epoch !== bgSwitchEpoch) return;
     if (THREE) {
       try {
-        const mod3d = await import('./background3d.js');
+        const mod3d = await import('./background3d.js?v=3d2');
         if (epoch !== bgSwitchEpoch) return;
         const targetCanvas = ensureFreshBgCanvas('3d');
         const ctrl = mod3d.init(THREE, targetCanvas);
@@ -92,7 +92,7 @@ async function activateBackgroundForCurrentTier() {
   }
 
   // 2D 降级或用户主动选择 2D 极简档位
-  const mod2d = await import('./background2d.js');
+  const mod2d = await import('./background2d.js?v=3d2');
   if (epoch !== bgSwitchEpoch) return;
   const targetCanvas2d = ensureFreshBgCanvas('2d');
   activeBgStop = mod2d.init(targetCanvas2d);
@@ -217,7 +217,7 @@ function getOrCreateTool(name) {
   }
 
   const promise = (async () => {
-    const module = await import(`./tools/${name}.js`);
+    const module = await import(`./tools/${name}.js?v=3d2`);
     const el = await module.init();
     // 模块首次创建后默认先挂起后台循环，待正式挂载至舞台时统一由 onShow 唤醒
     if (typeof el.onToolHide === 'function') {
