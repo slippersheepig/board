@@ -1,8 +1,20 @@
+// 3D 能量核番茄钟：支持多预设时长 + CSS preserve-3d 三轴陀螺仪能量核心环 + 后台防节流精准到期时间
+
 export async function init() {
   const el = document.createElement('div');
-  el.className = 'pom-widget';
+  el.className = 'pom-widget pom-widget-3d';
   el.innerHTML = `
-    <div id="pomDisplay" class="pom-display">25:00</div>
+    <div class="pom-presets" role="group" aria-label="时长预设">
+      <button type="button" class="pom-preset active" data-min="25">25m 专注</button>
+      <button type="button" class="pom-preset" data-min="15">15m 冲刺</button>
+      <button type="button" class="pom-preset" data-min="5">5m 小憩</button>
+    </div>
+    <div id="pomCore" class="chrono-core-3d">
+      <div class="core-ring core-ring-1" aria-hidden="true"></div>
+      <div class="core-ring core-ring-2" aria-hidden="true"></div>
+      <div class="core-ring core-ring-3" aria-hidden="true"></div>
+      <div id="pomDisplay" class="pom-display">25:00</div>
+    </div>
     <div class="pom-btns">
       <button type="button" id="pomStart">开始</button>
       <button type="button" id="pomStop">暂停</button>
@@ -10,15 +22,17 @@ export async function init() {
     </div>
   `;
 
-  const DEFAULT_SECONDS = 25 * 60;
-  let remainingMs = DEFAULT_SECONDS * 1000; // 暂停时保存的剩余毫秒
-  let deadline = 0;                         // 计时中对应的到期时间戳；0 表示未在计时
+  let totalSeconds = 25 * 60;
+  let remainingMs = totalSeconds * 1000;
+  let deadline = 0;
   let timer = null;
 
+  const coreEl = el.querySelector('#pomCore');
   const displayEl = el.querySelector('#pomDisplay');
   const startBtn = el.querySelector('#pomStart');
   const stopBtn = el.querySelector('#pomStop');
   const resetBtn = el.querySelector('#pomReset');
+  const presetBtns = el.querySelectorAll('.pom-preset');
 
   function formatT(totalSec) {
     const m = Math.floor(totalSec / 60).toString().padStart(2, '0');
@@ -26,7 +40,10 @@ export async function init() {
     return `${m}:${s}`;
   }
 
-  // 基于到期时间戳而非每秒自减：后台标签页 setInterval 被限流时也不会走慢
+  function syncCoreState(state) {
+    coreEl.dataset.state = state; // 'idle' | 'running' | 'done'
+  }
+
   function render() {
     if (deadline) {
       const leftMs = deadline - Date.now();
@@ -37,21 +54,41 @@ export async function init() {
         remainingMs = 0;
         startBtn.textContent = '开始';
         displayEl.textContent = '完成！';
+        syncCoreState('done');
         return;
       }
       remainingMs = leftMs;
     } else if (remainingMs <= 0) {
       displayEl.textContent = '完成！';
+      syncCoreState('done');
       return;
     }
     displayEl.textContent = formatT(Math.ceil(remainingMs / 1000));
   }
 
+  presetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mins = parseInt(btn.dataset.min, 10) || 25;
+      presetBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      deadline = 0;
+      totalSeconds = mins * 60;
+      remainingMs = totalSeconds * 1000;
+      startBtn.textContent = '开始';
+      displayEl.textContent = formatT(totalSeconds);
+      syncCoreState('idle');
+    });
+  });
+
   startBtn.addEventListener('click', () => {
     if (timer) return;
-    if (remainingMs <= 0) remainingMs = DEFAULT_SECONDS * 1000;
+    if (remainingMs <= 0) remainingMs = totalSeconds * 1000;
     deadline = Date.now() + remainingMs;
-    startBtn.textContent = '开始';
+    startBtn.textContent = '专注中';
+    syncCoreState('running');
     timer = setInterval(render, 250);
     render();
   });
@@ -60,8 +97,9 @@ export async function init() {
     if (!timer) return;
     clearInterval(timer);
     timer = null;
-    render(); // 先结算暂停时刻的剩余时间
+    render();
     deadline = 0;
+    syncCoreState('idle');
     if (remainingMs > 0) startBtn.textContent = '继续';
   });
 
@@ -71,12 +109,12 @@ export async function init() {
       timer = null;
     }
     deadline = 0;
-    remainingMs = DEFAULT_SECONDS * 1000;
+    remainingMs = totalSeconds * 1000;
     startBtn.textContent = '开始';
-    displayEl.textContent = formatT(DEFAULT_SECONDS);
+    displayEl.textContent = formatT(totalSeconds);
+    syncCoreState('idle');
   });
 
-  // 工具隐藏时停止轮询（墙钟时间仍在流逝），显示时恢复
   el.onToolHide = () => {
     if (timer) {
       clearInterval(timer);
@@ -86,10 +124,12 @@ export async function init() {
 
   el.onToolShow = () => {
     if (deadline && !timer) {
+      syncCoreState('running');
       timer = setInterval(render, 250);
     }
     render();
   };
 
+  syncCoreState('idle');
   return el;
 }

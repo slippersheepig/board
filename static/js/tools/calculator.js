@@ -1,3 +1,5 @@
+// 3D 立体机械计算器：保留零 eval 安全逆波兰引擎，升级 3D 悬浮荧光屏与 Z 轴物理键程立体键帽
+
 function tokenize(expr) {
   const compact = expr.replace(/\s+/g, '');
   if (!compact) throw new Error('empty');
@@ -120,52 +122,67 @@ function formatResult(num) {
 
 export async function init() {
   const container = document.createElement('div');
-  container.className = 'calc-widget';
+  container.className = 'calc-widget calc-widget-3d';
   container.innerHTML = `
-    <div class="calc-screen-wrap">
+    <div class="calc-screen-wrap calc-screen-3d">
+      <div id="calcHistory" class="calc-history">3D TACTILE RPN ENGINE</div>
       <input id="calcExpr" class="calc-screen" placeholder="0" aria-label="计算表达式" inputmode="decimal" autocomplete="off" spellcheck="false" />
-      <div id="calcOut" class="calc-out">点击数字和运算符开始计算</div>
+      <div id="calcOut" class="calc-out">点击立体键帽或使用键盘输入</div>
     </div>
-    <div class="calc-pad" role="group" aria-label="计算器按键">
-      <button type="button" class="calc-key calc-key-fn" data-val="clear">C</button>
-      <button type="button" class="calc-key calc-key-fn" data-val="(">(</button>
-      <button type="button" class="calc-key calc-key-fn" data-val=")">)</button>
-      <button type="button" class="calc-key calc-key-op" data-val="/">÷</button>
+    <div class="calc-pad calc-pad-3d" role="group" aria-label="计算器按键">
+      <button type="button" class="calc-key calc-key-3d calc-key-fn" data-val="clear">C</button>
+      <button type="button" class="calc-key calc-key-3d calc-key-fn" data-val="(">(</button>
+      <button type="button" class="calc-key calc-key-3d calc-key-fn" data-val=")">)</button>
+      <button type="button" class="calc-key calc-key-3d calc-key-op" data-val="/">÷</button>
 
-      <button type="button" class="calc-key" data-val="7">7</button>
-      <button type="button" class="calc-key" data-val="8">8</button>
-      <button type="button" class="calc-key" data-val="9">9</button>
-      <button type="button" class="calc-key calc-key-op" data-val="*">×</button>
+      <button type="button" class="calc-key calc-key-3d" data-val="7">7</button>
+      <button type="button" class="calc-key calc-key-3d" data-val="8">8</button>
+      <button type="button" class="calc-key calc-key-3d" data-val="9">9</button>
+      <button type="button" class="calc-key calc-key-3d calc-key-op" data-val="*">×</button>
 
-      <button type="button" class="calc-key" data-val="4">4</button>
-      <button type="button" class="calc-key" data-val="5">5</button>
-      <button type="button" class="calc-key" data-val="6">6</button>
-      <button type="button" class="calc-key calc-key-op" data-val="-">-</button>
+      <button type="button" class="calc-key calc-key-3d" data-val="4">4</button>
+      <button type="button" class="calc-key calc-key-3d" data-val="5">5</button>
+      <button type="button" class="calc-key calc-key-3d" data-val="6">6</button>
+      <button type="button" class="calc-key calc-key-3d calc-key-op" data-val="-">-</button>
 
-      <button type="button" class="calc-key" data-val="1">1</button>
-      <button type="button" class="calc-key" data-val="2">2</button>
-      <button type="button" class="calc-key" data-val="3">3</button>
-      <button type="button" class="calc-key calc-key-op" data-val="+">+</button>
+      <button type="button" class="calc-key calc-key-3d" data-val="1">1</button>
+      <button type="button" class="calc-key calc-key-3d" data-val="2">2</button>
+      <button type="button" class="calc-key calc-key-3d" data-val="3">3</button>
+      <button type="button" class="calc-key calc-key-3d calc-key-op" data-val="+">+</button>
 
-      <button type="button" class="calc-key calc-key-fn" data-val="back">⌫</button>
-      <button type="button" class="calc-key" data-val="0">0</button>
-      <button type="button" class="calc-key" data-val=".">.</button>
-      <button type="button" class="calc-key calc-key-eq" data-val="=">=</button>
+      <button type="button" class="calc-key calc-key-3d calc-key-fn" data-val="back">⌫</button>
+      <button type="button" class="calc-key calc-key-3d" data-val="0">0</button>
+      <button type="button" class="calc-key calc-key-3d" data-val=".">.</button>
+      <button type="button" class="calc-key calc-key-3d calc-key-eq" data-val="=">=</button>
     </div>
   `;
 
   const expr = container.querySelector('#calcExpr');
   const out = container.querySelector('#calcOut');
+  const hist = container.querySelector('#calcHistory');
   const isTouch = matchMedia('(pointer: coarse)').matches;
+  const keyMap = new Map();
 
   function normalizeExpr(value) {
     return (value || '').replace(/[^0-9+\-*/().]/g, '');
   }
 
+  function pulseKeycap(val) {
+    const btn = keyMap.get(val);
+    if (!btn) return;
+    btn.classList.add('is-pressed');
+    setTimeout(() => btn.classList.remove('is-pressed'), 130);
+  }
+
   function run() {
     try {
-      const res = safeEvaluate(expr.value);
-      out.textContent = formatResult(res);
+      const raw = expr.value;
+      const res = safeEvaluate(raw);
+      const formatted = formatResult(res);
+      hist.textContent = `${raw} =`;
+      out.textContent = formatted;
+      out.classList.add('calc-out-highlight');
+      setTimeout(() => out.classList.remove('calc-out-highlight'), 260);
     } catch (err) {
       if (err?.message === 'empty') {
         out.textContent = '请输入表达式';
@@ -178,8 +195,10 @@ export async function init() {
   }
 
   container.querySelectorAll('.calc-key').forEach((btn) => {
+    keyMap.set(btn.dataset.val, btn);
     btn.addEventListener('click', () => {
       const val = btn.dataset.val;
+      pulseKeycap(val);
       if (val === 'clear') {
         expr.value = '';
         out.textContent = '已清空';
@@ -207,14 +226,24 @@ export async function init() {
   });
 
   expr.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' || event.key === '=') {
       event.preventDefault();
+      pulseKeycap('=');
       run();
       return;
     }
     if (event.key === 'Escape') {
+      pulseKeycap('clear');
       expr.value = '';
       out.textContent = '已清空';
+      return;
+    }
+    if (event.key === 'Backspace') {
+      pulseKeycap('back');
+      return;
+    }
+    if (keyMap.has(event.key)) {
+      pulseKeycap(event.key);
     }
   });
 

@@ -1,5 +1,6 @@
 let cachedOffsetMs = 0;
 let syncLoaded = false;
+let isFallbackSource = true;
 let cachedTimezone = 'Etc/UTC';
 let pendingPromise = null;
 
@@ -34,11 +35,14 @@ export async function loadTimeOffset() {
         const networkRttMs = Math.max(0, (reqEnd - reqStart) - processingMs);
         const clientAtResponse = reqEnd - networkRttMs / 2;
         cachedOffsetMs = Math.round(data.serverTimeMs - clientAtResponse);
+        isFallbackSource = false;
       } else {
         cachedOffsetMs = 0;
+        isFallbackSource = true;
       }
     } catch {
       cachedOffsetMs = 0;
+      isFallbackSource = true;
     } finally {
       syncLoaded = true;
       pendingPromise = null;
@@ -51,4 +55,13 @@ export async function loadTimeOffset() {
 
 export function getSyncedNow() {
   return new Date(Date.now() + cachedOffsetMs);
+}
+
+export function getSyncMeta() {
+  return {
+    loaded: syncLoaded,
+    offsetMs: cachedOffsetMs,
+    isFallback: isFallbackSource,
+    timezone: cachedTimezone,
+  };
 }
